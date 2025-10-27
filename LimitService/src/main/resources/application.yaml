@@ -1,0 +1,42 @@
+server:
+  port: 8080
+  servlet:
+    context-path: "/limits-app"
+
+integrations:
+  client:
+    rest-template-product-properties:
+      uri: "http://localhost:8081/product-app/api/v1/"
+      connect-timeout: 1s
+      read-timeout: 10s
+
+spring:
+  application:
+   name: LimitService
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mydb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/changelog.xml
+
+logging:
+  level:
+    root: INFO
+
+limit:
+  default: 100000.00
+  reservationTimeoutMinutes: 5
+
+scheduler:
+  reset-time: 0 0 0 * * *
