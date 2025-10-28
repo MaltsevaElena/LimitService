@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
  * @author Elena Maltseva
  */
 @Entity
+@Table(name = "reservation")
 @Getter
 @Setter
 @ToString

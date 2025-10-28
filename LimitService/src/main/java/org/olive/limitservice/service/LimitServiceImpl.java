@@ -8,13 +8,12 @@ import org.olive.limitservice.exception.LimitReservationException;
 import org.olive.limitservice.exception.LimitReservationNotFoundException;
 import org.olive.limitservice.repository.LimitRepository;
 import org.olive.limitservice.repository.ReservationRepository;
+import org.olive.limitservice.scheduler.ResetLimitScheduler;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -32,9 +31,9 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class LimitServiceImpl implements LimitService {
 
-
     private final LimitRepository limitRepository;
     private final ReservationRepository reservationRepository;
+    private final ResetLimitScheduler resetLimitScheduler;
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(10);
 
     @Value("${limit.default}")
@@ -54,7 +53,7 @@ public class LimitServiceImpl implements LimitService {
                     return limitRepository.save(newLimit);
                 });
         BigDecimal limitValueResult;
-        BigDecimal allAmountReservation = new BigDecimal(BigInteger.ZERO);
+        BigDecimal allAmountReservation = BigDecimal.ZERO;
         List<Reservation> reservationList = reservationRepository.findByUserId(userId);
         if (reservationList != null && !reservationList.isEmpty()) {
             for (Reservation reservation : reservationList) {
@@ -92,15 +91,8 @@ public class LimitServiceImpl implements LimitService {
     }
 
     @Override
-    @Scheduled(cron = "${scheduler.reset-time}")
-    @Transactional
     public void resetAllLimits() {
-        limitRepository.findAll().forEach(limit -> {
-            limit.setLimitValue(defaultLimit);
-            limitRepository.save(limit);
-        });
-        reservationRepository.deleteAll();
-        log.info("Лимиты обновлены и резервирование сумм сброшено.");
+        resetLimitScheduler.resetAllLimits();
     }
 
     private void resetLimits(Long userId, BigDecimal amount) {
@@ -119,7 +111,7 @@ public class LimitServiceImpl implements LimitService {
 
     private void createAndSaveReservation(Long userId, BigDecimal amount) {
         Reservation reservation = new Reservation();
-        reservation.setId(userId);
+        reservation.setUserId(userId);
         reservation.setAmount(amount);
         reservation.setExpirationTime(LocalDateTime.now().plusMinutes(reservationTimeoutMinutes));
 
